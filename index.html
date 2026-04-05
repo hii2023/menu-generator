@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nosh 7 - Menu Architect</title>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        @media print {
+            .print\:hidden { display: none !important; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        // Simple SVG Icon Components to replace Lucide for CDN compatibility
+        const Icon = ({ path, className = "w-5 h-5" }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d={path} />
+            </svg>
+        );
+
+        const paths = {
+            plus: "M12 5v14M5 12h14",
+            trash: "M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2",
+            refresh: "M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15",
+            calendar: "M19 4H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2zM16 2v4M8 2v4M3 10h18",
+            edit: "M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z",
+            download: "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3",
+            utensils: "M3 2v7c0 1.1.9 2 2 2h4a2 2 0 002-2V2M7 2v20M21 15V2a5 5 0 00-5 5v8c0 1.1.9 2 2 2h3z",
+            mapPin: "M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z M12 10a3 3 0 100-6 3 3 0 000 6z",
+            gift: "M20 12V22H4V12M2 7H22V12H2V7z M12 22V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z",
+            check: "M22 11.08V12a10 10 0 11-5.93-9.14 M22 4L12 14.01l-3-3",
+            x: "M18 6L6 18M6 6l12 12",
+            qr: "M3 3h7v7H3V3z M14 3h7v7h-7V3z M14 14h7v7h-7v-7z M3 14h7v7H3v-7z M7 7H6V6h1v1z M18 7h-1V6h1v1z M18 18h-1v-1h1v1z M7 18H6v-1h1v1z"
+        };
+
+        const App = () => {
+            const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            const currentYear = new Date().getFullYear();
+            const years = [currentYear, currentYear + 1, currentYear + 2];
+
+            const [dishes, setDishes] = useState([
+                { id: '1', name: 'Rice Noodle Veggie Bowl', desc: 'Thai noodles with carrots.', rice: true, dressing: 'Soy Peanut', calories: 390, protein: 11, soaking: false },
+                { id: '2', name: 'Mint Paneer', desc: 'Paneer with zucchini.', rice: false, dressing: 'Cheese & Curd', calories: 410, protein: 19, soaking: false },
+                { id: '3', name: 'Schezwan Healthy Bowl', desc: 'Indo-Chinese stir-fry.', rice: false, dressing: 'Tahini', calories: 395, protein: 22, soaking: false },
+                { id: '4', name: 'Chana Chatpata', desc: 'Tangy tamarind chickpeas.', rice: false, dressing: 'Tangy Imli', calories: 330, protein: 16, soaking: true },
+                { id: '5', name: 'Wheat Mexican Wrap', desc: 'Rajma and cheese wrap.', rice: false, dressing: 'Creamy Salsa', calories: 450, protein: 17, soaking: false },
+                { id: '6', name: 'Caesar Salad Bowl', desc: 'Lettuce and feta.', rice: false, dressing: 'Caesar', calories: 360, protein: 16, soaking: false },
+                { id: '7', name: 'Rainbow Saute Veg Bowl', desc: 'Seasonal garden veggies.', rice: false, dressing: 'Soy Sriracha', calories: 280, protein: 10, soaking: false },
+                { id: '8', name: 'Lobia Salad', desc: 'Black-eyed peas.', rice: false, dressing: 'Lemon Chilli', calories: 330, protein: 21, soaking: true },
+                { id: '9', name: 'Asian Lentil Rice Bowl', desc: 'Comforting lentils and brown rice.', rice: true, dressing: 'Mint Curd', calories: 420, protein: 18, soaking: true },
+                { id: '10', name: 'Tex Mexican Rice Bowl', desc: 'Brown rice and rajma.', rice: true, dressing: 'Salsa', calories: 440, protein: 16, soaking: false },
+                { id: '11', name: 'Nosh 7 Special', desc: 'Mix of veggies and corn.', rice: false, dressing: 'Basil Tomato', calories: 390, protein: 16, soaking: false },
+                { id: '12', name: 'Quinoa Creamy Salad', desc: 'Quinoa in pesto.', rice: false, dressing: 'Schezwan', calories: 370, protein: 15, soaking: false },
+                { id: '13', name: 'Greek Avocado Fusion', desc: 'Feta and avocado.', rice: false, dressing: 'Tahini', calories: 390, protein: 23, soaking: false },
+                { id: '14', name: 'Mexican Salad', desc: 'Red peppers and rajma.', rice: false, dressing: 'Salsa', calories: 330, protein: 18, soaking: false },
+                { id: '15', name: 'Tandoori Paneer', desc: 'Charred paneer.', rice: false, dressing: 'Mint Curd', calories: 380, protein: 25, soaking: false },
+            ]);
+
+            const [settings, setSettings] = useState({
+                title: "NOSH 7 SUBSCRIPTION MEAL MENU",
+                kitchenDetails: "9712989498 | www.Nosh7.com | Satellite, Ahmedabad",
+                discountInfo: "HEALTHY DRINK ADD ON AT JUST ₹29/Day (300 ML) - MINT LEMONADE | BEETROOT CARROT JUICE | NIMBU SHARBAT",
+                month: "March",
+                year: 2026,
+                includeSundays: false,
+                manualExcludedDates: "",
+            });
+
+            const [menu, setMenu] = useState({});
+            const [activeTab, setActiveTab] = useState('generator');
+            const [previewMode, setPreviewMode] = useState('day');
+            const [editMode, setEditMode] = useState(false);
+            const [currentDish, setCurrentDish] = useState({ id: '', name: '', desc: '', rice: false, soaking: false, dressing: '', calories: '', protein: '' });
+
+            const daysInMonth = useMemo(() => new Date(settings.year, months.indexOf(settings.month) + 1, 0).getDate(), [settings.month, settings.year]);
+
+            const excludedDaysList = useMemo(() => {
+                const list = [];
+                const monthIdx = months.indexOf(settings.month);
+                if (!settings.includeSundays) {
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        if (new Date(settings.year, monthIdx, d).getDay() === 0) list.push(d);
+                    }
+                }
+                const manuals = settings.manualExcludedDates.split(',').map(d => parseInt(d.trim())).filter(d => !isNaN(d) && d > 0 && d <= daysInMonth);
+                return [...new Set([...list, ...manuals])];
+            }, [settings.month, settings.year, settings.includeSundays, settings.manualExcludedDates, daysInMonth]);
+
+            const handleDishSubmit = (e) => {
+                e.preventDefault();
+                if (editMode) {
+                    setDishes(dishes.map(d => d.id === currentDish.id ? currentDish : d));
+                    setEditMode(false);
+                } else {
+                    setDishes([...dishes, { ...currentDish, id: Date.now().toString() }]);
+                }
+                setCurrentDish({ id: '', name: '', desc: '', rice: false, soaking: false, dressing: '', calories: '', protein: '' });
+            };
+
+            const generateMenu = () => {
+                const newMenu = {};
+                const monthIdx = months.indexOf(settings.month);
+                let history = [];
+                const getValid = (day, daySelected, isRice) => {
+                    const isMon = new Date(settings.year, monthIdx, day).getDay() === 1;
+                    const cands = dishes.filter(d => (isMon ? !d.soaking : true) && (isRice ? d.rice : !d.rice));
+                    const pool = cands.filter(d => !history.slice(-10).includes(d.id) && !daySelected.includes(d.id));
+                    const sel = (pool.length ? pool : cands)[Math.floor(Math.random() * (pool.length || cands.length))];
+                    return sel?.id;
+                };
+                for (let d = 1; d <= daysInMonth; d++) {
+                    if (excludedDaysList.includes(d)) { newMenu[d] = { lunch: 'OFF', dinner: 'OFF' }; continue; }
+                    const daySel = [];
+                    const l = getValid(d, daySel, d % 3 === 0); daySel.push(l); history.push(l);
+                    const din = getValid(d, daySel, d % 3 === 1); daySel.push(din); history.push(din);
+                    newMenu[d] = { lunch: l, dinner: din };
+                }
+                setMenu(newMenu);
+            };
+
+            const handleDrop = (e, targetDay, targetType) => {
+                const dishId = e.dataTransfer.getData('dishId');
+                const sourceDay = e.dataTransfer.getData('sourceDay');
+                const sourceType = e.dataTransfer.getData('sourceType');
+                const updated = { ...menu };
+                if (sourceDay === "list") updated[targetDay][targetType] = dishId;
+                else {
+                    const temp = updated[targetDay][targetType];
+                    updated[targetDay][targetType] = dishId;
+                    if (sourceDay !== "undefined") updated[sourceDay][sourceType] = temp;
+                }
+                setMenu(updated);
+            };
+
+            return (
+                <div className="min-h-screen pb-20">
+                    <nav className="bg-white border-b sticky top-0 z-50 px-6 py-4 flex flex-wrap items-center justify-between shadow-sm print:hidden">
+                        <div className="flex items-center gap-3">
+                            <div className="bg-emerald-600 p-2 rounded-xl"><Icon path={paths.utensils} className="text-white w-6 h-6" /></div>
+                            <h1 className="text-xl font-black text-slate-800 uppercase tracking-tighter">Nosh 7</h1>
+                        </div>
+                        <div className="flex bg-slate-100 p-1 rounded-2xl">
+                            {['dishes', 'generator', 'preview'].map(t => (
+                                <button key={t} onClick={() => setActiveTab(t)} className={`px-6 py-2 rounded-xl text-xs font-black uppercase transition-all ${activeTab === t ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500'}`}>{t}</button>
+                            ))}
+                        </div>
+                    </nav>
+
+                    <main className="max-w-7xl mx-auto p-4 md:p-8">
+                        {activeTab === 'dishes' && (
+                            <div className="grid md:grid-cols-3 gap-8">
+                                <div className="md:col-span-1">
+                                    <div className={`p-6 rounded-3xl border shadow-sm sticky top-24 ${editMode ? 'bg-amber-50 border-amber-200' : 'bg-white'}`}>
+                                        <h2 className="text-xl font-black mb-6 uppercase flex items-center gap-2">
+                                            <Icon path={editMode ? paths.edit : paths.plus} className={editMode ? 'text-amber-500' : 'text-emerald-500'} />
+                                            {editMode ? 'Edit Recipe' : 'New Recipe'}
+                                        </h2>
+                                        <form onSubmit={handleDishSubmit} className="space-y-4">
+                                            <input value={currentDish.name} onChange={e => setCurrentDish({...currentDish, name: e.target.value})} placeholder="Dish Name" required className="w-full p-4 bg-white border rounded-2xl font-bold outline-none" />
+                                            <textarea value={currentDish.desc} onChange={e => setCurrentDish({...currentDish, desc: e.target.value})} placeholder="Description" className="w-full p-4 bg-white border rounded-2xl text-sm h-24" />
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <input value={currentDish.dressing} onChange={e => setCurrentDish({...currentDish, dressing: e.target.value})} placeholder="Dressing" className="p-3 border rounded-xl" />
+                                                <input value={currentDish.calories} onChange={e => setCurrentDish({...currentDish, calories: e.target.value})} type="number" placeholder="Calories" className="p-3 border rounded-xl" />
+                                            </div>
+                                            <div className="flex gap-4 p-2 bg-emerald-50 rounded-2xl">
+                                                <label className="flex-1 flex items-center justify-center gap-2 font-bold text-xs"><input type="checkbox" checked={currentDish.rice} onChange={e => setCurrentDish({...currentDish, rice: e.target.checked})} /> Rice</label>
+                                                <label className="flex-1 flex items-center justify-center gap-2 font-bold text-xs"><input type="checkbox" checked={currentDish.soaking} onChange={e => setCurrentDish({...currentDish, soaking: e.target.checked})} /> Soak</label>
+                                            </div>
+                                            <button className={`w-full py-4 rounded-2xl font-black text-white uppercase ${editMode ? 'bg-amber-500' : 'bg-slate-900'}`}>{editMode ? 'Update' : 'Add'}</button>
+                                            {editMode && <button type="button" onClick={() => setEditMode(false)} className="w-full text-slate-400 font-bold text-xs uppercase">Cancel</button>}
+                                        </form>
+                                    </div>
+                                </div>
+                                <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    {dishes.map(d => (
+                                        <div key={d.id} className="bg-white p-5 rounded-3xl border relative group">
+                                            <h4 className="font-black text-lg uppercase">{d.name}</h4>
+                                            <p className="text-slate-500 text-xs italic mb-4 line-clamp-1">{d.desc}</p>
+                                            <div className="flex gap-2 mb-4">
+                                                {d.rice && <span className="bg-amber-100 text-amber-700 px-2 py-0.5 rounded text-[8px] font-black uppercase">Rice</span>}
+                                                {d.soaking && <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-[8px] font-black uppercase">Soak</span>}
+                                            </div>
+                                            <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100">
+                                                <button onClick={() => { setEditMode(true); setCurrentDish(d); }} className="p-2 bg-amber-50 text-amber-600 rounded-full"><Icon path={paths.edit} className="w-4 h-4" /></button>
+                                                <button onClick={() => setDishes(dishes.filter(x => x.id !== d.id))} className="p-2 bg-red-50 text-red-600 rounded-full"><Icon path={paths.trash} className="w-4 h-4" /></button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'generator' && (
+                            <div className="space-y-6">
+                                <div className="bg-white p-8 rounded-3xl border shadow-sm space-y-6">
+                                    <div className="flex justify-between items-center">
+                                        <h3 className="text-xl font-black uppercase">Planner Settings</h3>
+                                        <button onClick={generateMenu} className="bg-emerald-600 text-white px-8 py-4 rounded-2xl font-black uppercase text-xs flex items-center gap-2"><Icon path={paths.refresh} className="w-4 h-4" /> Auto-Generate</button>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                                        <select value={settings.month} onChange={e => setSettings({...settings, month: e.target.value})} className="p-4 bg-slate-50 rounded-2xl font-bold outline-none">
+                                            {months.map(m => <option key={m}>{m}</option>)}
+                                        </select>
+                                        <button onClick={() => setSettings({...settings, includeSundays: !settings.includeSundays})} className={`p-4 rounded-2xl font-bold ${settings.includeSundays ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+                                            {settings.includeSundays ? 'Including Sundays' : 'Skip Sundays'}
+                                        </button>
+                                        <input placeholder="Skip dates (e.g. 1, 15)" value={settings.manualExcludedDates} onChange={e => setSettings({...settings, manualExcludedDates: e.target.value})} className="p-4 bg-slate-50 rounded-2xl font-bold" />
+                                        <input value={settings.kitchenDetails} onChange={e => setSettings({...settings, kitchenDetails: e.target.value})} placeholder="Kitchen Details" className="p-4 bg-slate-50 rounded-2xl font-bold" />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+                                        const dData = menu[day] || { lunch: null, dinner: null };
+                                        const isOff = excludedDaysList.includes(day);
+                                        return (
+                                            <div key={day} className={`bg-white rounded-3xl border shadow-sm flex flex-col ${isOff ? 'opacity-40' : ''}`}>
+                                                <div className="bg-slate-900 px-4 py-2 flex justify-between items-center text-white text-[10px] font-black uppercase">
+                                                    <span>Day {day}</span>
+                                                    <span>{['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(settings.year, months.indexOf(settings.month), day).getDay()]}</span>
+                                                </div>
+                                                <div className="p-4 space-y-4">
+                                                    {['lunch', 'dinner'].map(t => (
+                                                        <div key={t} onDragOver={e => e.preventDefault()} onDrop={e => !isOff && handleDrop(e, day, t)} className="min-h-[40px] p-2 bg-slate-50 border-2 border-dashed rounded-xl flex items-center justify-center text-[9px] font-black uppercase">
+                                                            {dData[t] && dData[t] !== 'OFF' ? dishes.find(x => x.id === dData[t])?.name : (isOff ? 'OFF' : 'DRAG HERE')}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'preview' && (
+                            <div className="space-y-8 max-w-5xl mx-auto">
+                                <div className="flex justify-center bg-white p-2 rounded-2xl border w-fit mx-auto print:hidden">
+                                    <button onClick={() => setPreviewMode('day')} className={`px-8 py-3 rounded-xl font-black text-xs ${previewMode === 'day' ? 'bg-emerald-600 text-white' : 'text-slate-400'}`}>DAY</button>
+                                    <button onClick={() => setPreviewMode('evening')} className={`px-8 py-3 rounded-xl font-black text-xs ${previewMode === 'evening' ? 'bg-indigo-600 text-white' : 'text-slate-400'}`}>EVENING</button>
+                                </div>
+                                <div className="bg-white p-16 rounded-[40px] shadow-2xl border relative overflow-hidden print:p-8 print:shadow-none">
+                                    <div className="flex flex-col items-center text-center mb-16">
+                                        <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-6 shadow-xl ${previewMode === 'day' ? 'bg-emerald-600' : 'bg-indigo-600'}`}><Icon path={paths.utensils} className="text-white w-10 h-10" /></div>
+                                        <h1 className="text-4xl font-black text-slate-900 uppercase tracking-tighter mb-2">{settings.title}</h1>
+                                        <span className="text-2xl font-black text-slate-400 italic uppercase tracking-widest">{settings.month} {settings.year}</span>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
+                                        {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+                                            const dishId = previewMode === 'day' ? menu[day]?.lunch : menu[day]?.dinner;
+                                            const dish = dishes.find(x => x.id === dishId);
+                                            if (excludedDaysList.includes(day) || !dish) return null;
+                                            return (
+                                                <div key={day} className="flex gap-4">
+                                                    <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center text-white font-black text-sm shadow-md ${previewMode === 'day' ? 'bg-emerald-500' : 'bg-indigo-500'}`}>{day}</div>
+                                                    <div className="flex-1 pb-6 border-b border-slate-100">
+                                                        <div className="flex justify-between items-start mb-1">
+                                                            <h3 className="text-lg font-black uppercase leading-tight">{dish.name}</h3>
+                                                            <div className="bg-orange-500 text-white px-2 py-0.5 rounded text-[8px] font-black">{dish.calories} CAL</div>
+                                                        </div>
+                                                        <p className="text-xs font-bold text-slate-500 mb-2 italic leading-tight">{dish.desc}</p>
+                                                        <span className="text-[8px] font-black text-emerald-700 uppercase italic">Dressing: {dish.dressing}</span>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    <div className="mt-16 pt-10 border-t-4 border-slate-900 grid grid-cols-2 gap-8">
+                                        <div className="space-y-2">
+                                            <p className="text-[10px] font-black uppercase text-slate-600">{settings.kitchenDetails}</p>
+                                            <p className="text-[8px] font-bold text-slate-400 italic">JAIN OPTION AVAILABLE ON REQUEST</p>
+                                        </div>
+                                        <div className="flex items-center justify-end gap-6">
+                                            <Icon path={paths.qr} className="w-16 h-16 text-slate-800" />
+                                            <div className="bg-emerald-50 p-4 rounded-3xl border-2 border-emerald-100">
+                                                <h4 className="text-xs font-black text-emerald-800 uppercase leading-none">Free Cancellation</h4>
+                                                <p className="text-[8px] font-black text-emerald-600 uppercase">BEFORE 3 HOURS</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="bg-yellow-400 p-6 rounded-[2rem] mt-10 flex items-center justify-between">
+                                        <span className="bg-black text-white px-4 py-2 rounded-xl text-lg font-black italic">SPECIAL OFFER</span>
+                                        <p className="text-sm font-black text-slate-900 uppercase max-w-sm text-right">{settings.discountInfo}</p>
+                                    </div>
+                                </div>
+                                <button onClick={() => window.print()} className="bg-slate-900 text-white px-12 py-5 rounded-2xl font-black uppercase tracking-widest mx-auto flex gap-4 print:hidden"><Icon path={paths.download} /> Export as PDF</button>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
